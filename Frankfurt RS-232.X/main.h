@@ -62,7 +62,7 @@
 #define BAUDRATE_128000                 19  // BRGH=1 2.34%   Works fine on Windows, Not working on Linux
 #define BAUDRATE_230400                 10  // BRGH=1 1.36%  Not working on windows, Works well in Linux
 #define BAUDRATE_256000                 9   // BRGH=1 2.34%   Works fine on windows, Not working on Linux
-#define BAUDRATE_460800                 4   // BRGH=1 8.51%   Not working on windows, Not woking on Linux
+#define BAUDRATE_460800                 4   // BRGH=1 8.51%   Not working on windows, Not working on Linux
 #define BAUDRATE_500000                 4   // BRGH=1 0%      Works fine on windows, Works fine on Linux
 #define BAUDRATE_625000                 3   // BRGH=1 (0/0 for 0% error) Works bad on windows, Not working on windows
 #define BAUDRATE_921600                 2   // BRGH=1 -9.58%  Not working on windows, Works bad on Linux
@@ -248,11 +248,11 @@ int8_t getCANFrame( uint32_t *pid, uint8_t *psize, uint8_t *pData );
 /*!
     Get a VSCP frame frame
     @param pvscpclass Pointer to variable that will get VSCP class.
-    @param pvscptype Ponter to variable which will get VSCP type.
+    @param pvscptype Pointer to variable which will get VSCP type.
     @param pNodeId Pointer to variable which will get nodeid.
         @param pPriority Pointer to variable which will get priority (0-7).
     @param pSize Pointer to variable that will get datasize.
-    @param pData pinter to array that will get event data.
+    @param pData pointer to array that will get event data.
     @return TRUE on success.
  */
 int8_t getVSCPFrame(uint16_t *pvscpclass,
@@ -267,7 +267,7 @@ int8_t getVSCPFrame(uint16_t *pvscpclass,
     @param vscpclass VSCP class for event.
     @param vscptype VSCP type for event.
         @param nodeid Nodeid for originating node.
-        @param priority Priotity for event.
+        @param priority Priority for event.
     @param size Size of data portion.
     @param pData Pointer to event data.
     @return TRUE on success.

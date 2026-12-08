@@ -38,7 +38,7 @@ When the module is restarted you should press the <em>enter boot loader mode</em
 
 ![](media/bootloader4.png ':size=600')
 
-If you have set the wrong port, a baudrate tat does not work or the module did not enter the bootloader firmware it wil show here. Change settings and try again.
+If you have set the wrong port, a baudrate tat does not work or the module did not enter the bootloader firmware it will show here. Change settings and try again.
 
 If all goes well you will get a new screen
 
@@ -66,7 +66,7 @@ You may get a complaint like this
 
 after the code is loaded but this is no problem it s due to code protection.  Run the verify under the /program/verify menu to make sure the write of the firmware was OK.
 
-Thats it!
+That's it!
 
 ![](media/bootloader11.png ':size=600')
 

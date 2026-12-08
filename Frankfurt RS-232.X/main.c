@@ -2727,7 +2727,7 @@ BOOL receiveSendEventSLCAN(void)
         VSCP_WRITE_USART('T');
 
         ultoa(wrkbuf, id, 16);
-        // First print leading zeros so length is eight characers
+        // First print leading zeros so length is eight characters
         for (i = 0; i < ((uint8_t) (8 - sizeof (wrkbuf))); i++) {
             while (VSCP_BUSY_USART());
             VSCP_WRITE_USART('0');

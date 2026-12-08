@@ -76,7 +76,7 @@ The module will respond with
 
 when the  connection to the CAN4VSCP bus is open. In this mode the module just listens passively to traffic on the CAN4VSCP bus. You can not send events.
 
-Note that you can mix the **open**, **silent**, **listen** and **loopback** without useing **close** in between.
+Note that you can mix the **open**, **silent**, **listen** and **loopback** without using **close** in between.
 
 # LOOPBACK
 
@@ -92,7 +92,7 @@ when the device is in loopback mode.
 
 Use this mode to test the interface of the adapter.
 
-Note that you can mix the **open**, **silent**, **listen** and **loopback** without useing **close** in between.
+Note that you can mix the **open**, **silent**, **listen** and **loopback** without using **close** in between.
 
 # CLOSE
 
