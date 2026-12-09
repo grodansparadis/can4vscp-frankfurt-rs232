@@ -776,13 +776,13 @@ void doModeVerbose(void)
                 ECANSetOperationMode( ECAN_OP_MODE_CONFIG );
                 VSCP_PUTS_USART((char *) "+OK\r\n");
             }
-            // Open interface in listen only mode
+            // Open interface in loopback mode
             else if (cmdbuf == stristr(cmdbuf, "LOOPBACK")) {
                 bSilent = FALSE;
                 ECANSetOperationMode(ECAN_OP_MODE_LOOP);
                 VSCP_PUTS_USART((char *) "+OK\r\n");
             }
-            // Open interface in loopback mode
+            // Open interface in listen only mode
             else if (cmdbuf == stristr(cmdbuf, "LISTEN")) {
                 bSilent = FALSE;
                 ECANSetOperationMode(ECAN_OP_MODE_LISTEN);
@@ -1763,16 +1763,16 @@ void doModeVscp( void )
                     ECANSetOperationMode(ECAN_OP_MODE_NORMAL);
                     sendVSCPDriverCommandReply(0, VSCP_DRIVER_COMMAND_OPEN);
                 }
-                // * * * Loopback * * *
-                else if (cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD ] ==
-                        VSCP_DRIVER_COMMAND_LISTEN) {
-                    ECANSetOperationMode(ECAN_OP_MODE_LOOP);
-                    sendVSCPDriverCommandReply(0, VSCP_DRIVER_COMMAND_LISTEN);
-                }
                 // * * * Listen * * *
                 else if (cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD ] ==
-                        VSCP_DRIVER_COMMAND_LOOPBACK) {
+                        VSCP_DRIVER_COMMAND_LISTEN) {
                     ECANSetOperationMode(ECAN_OP_MODE_LISTEN);
+                    sendVSCPDriverCommandReply(0, VSCP_DRIVER_COMMAND_LISTEN);
+                }
+                // * * * Loopback * * *
+                else if (cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD ] ==
+                        VSCP_DRIVER_COMMAND_LOOPBACK) {
+                    ECANSetOperationMode(ECAN_OP_MODE_LOOP);
                     sendVSCPDriverCommandReply(0, VSCP_DRIVER_COMMAND_LOOPBACK);
                 }
                 // * * * Close * * *
@@ -2779,7 +2779,8 @@ BOOL receiveVSCPModeCanalMsg(void)
     uint8_t dlc;
     uint8_t data[8];
 
-    id = ((uint32_t)cmdbuf[VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD] << 26) |
+    // Big endian 29 bit id: bits 24-28 are in the first byte
+    id = ((uint32_t)(cmdbuf[VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD] & 0x1f) << 24) |
          ((uint32_t)cmdbuf[VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 1] << 16) |
          ((uint32_t)cmdbuf[VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 2] << 8) |
                     cmdbuf[VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 3]; // node address (our address)

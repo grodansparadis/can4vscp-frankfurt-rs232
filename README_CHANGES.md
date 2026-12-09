@@ -7,6 +7,8 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- Fix the CAN id of frames sent from the host: the first id byte was shifted by 26 instead of 24, so the priority, hard coded bit and class bit 8 (id bits 24-28) were wrong on every frame
+- Fix the swapped LISTEN and LOOPBACK commands of the binary (VSCP serial) protocol: LISTEN set loopback mode and LOOPBACK set listen only mode
 - Corrected spelling in documentation, MDF and comments, the CAN4VSCP bus name and mailto links.
 - Updated license to CERN (c841268)
 - Added pictures from the website (150f319)
