@@ -12,7 +12,6 @@
 
 // Includes ------------------------------------------------------------------
 #include <xc.h>
-#include <p18cxxx.h>
 #include <inttypes.h>
 
 typedef struct {
