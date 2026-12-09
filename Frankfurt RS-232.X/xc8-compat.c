@@ -192,7 +192,11 @@ void compat_eeprom_write(uint16_t addr, uint8_t value)
     EECON1bits.WR = 1;
     INTCONbits.GIE = gie;
 
-    EECON1bits.WREN = 0;         /* The write in progress is not affected */
+    /* Return when the byte is written, like the XC8 1.x eeprom_write():
+       the firmware resets right after writing the bootloader flag, and a
+       reset aborts a write in progress */
+    while (EECON1bits.WR);
+    EECON1bits.WREN = 0;
 }
 
 /* --------------------------------------------------------------------------
