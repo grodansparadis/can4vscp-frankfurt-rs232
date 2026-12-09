@@ -23,15 +23,12 @@
  */
 
 #include <xc.h>
-#include <timers.h>
-#include <delays.h>
-#include <eeprom.h>
 #include <inttypes.h>
-#include "ECAN.h"
-#include <plib/usart.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "ECAN.h"
+#include "xc8-compat.h"     // Replaces plib (timers, delays, EEPROM, USART)
 #include "fifo.h"
 #include "version.h"
 #include <vscp-class.h>
@@ -172,7 +169,7 @@ uint8_t vscpData[8];
 
 #endif
 
-#else if defined(_18F25K80) || defined(_18F26K80) || defined(_18F45K80) || defined(_18F46K80) || defined(_18F65K80) || defined(_18F66K80)
+#elif defined(_18F25K80) || defined(_18F26K80) || defined(_18F45K80) || defined(_18F46K80) || defined(_18F65K80) || defined(_18F66K80)
 
 
 // CONFIG1L
@@ -213,7 +210,9 @@ uint8_t vscpData[8];
 // Interrupt
 //
 
-void interrupt low_priority Interrupt()
+// Interrupt priorities are not enabled (IPEN = 0), so every interrupt goes
+// to the high priority vector (0x08, 0x408 behind the bootloader).
+void __interrupt(high_priority) Interrupt(void)
 {
     uint8_t c;
 
@@ -3044,22 +3043,22 @@ void printBinary(uint8_t value)
 void printStatistics(void)
 {
     VSCP_PUTS_USART((char *) "Sent CAN frames: ");
-    sprintf(wrkbuf, bHex ? "0x%08X" : "%lu", cntTxFrames);
+    sprintf(wrkbuf, bHex ? "0x%08lX" : "%lu", cntTxFrames);
     VSCP_PUTS_USART(wrkbuf);
     VSCP_PUTS_USART((char *) "\r\n");
 
     VSCP_PUTS_USART((char *) "Sent CAN bytes: ");
-    sprintf(wrkbuf, bHex ? "0x%08X" : "%lu", cntTxBytes);
+    sprintf(wrkbuf, bHex ? "0x%08lX" : "%lu", cntTxBytes);
     VSCP_PUTS_USART(wrkbuf);
     VSCP_PUTS_USART((char *) "\r\n");
 
     VSCP_PUTS_USART((char *) "Received CAN frames: ");
-    sprintf(wrkbuf, bHex ? "0x%08X" : "%lu", cntRxFrames);
+    sprintf(wrkbuf, bHex ? "0x%08lX" : "%lu", cntRxFrames);
     VSCP_PUTS_USART(wrkbuf);
     VSCP_PUTS_USART((char *) "\r\n");
 
     VSCP_PUTS_USART((char *) "Received CAN bytes: ");
-    sprintf(wrkbuf, bHex ? "0x%08X" : "%lu", cntRxBytes);
+    sprintf(wrkbuf, bHex ? "0x%08lX" : "%lu", cntRxBytes);
     VSCP_PUTS_USART(wrkbuf);
     VSCP_PUTS_USART((char *) "\r\n");
 }

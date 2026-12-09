@@ -39,6 +39,13 @@ It is possible to have hundreds of Frankfurt RS-232 modules connected to a host 
 
  The firmware is developed in [MPLAB X IDE](https://www.microchip.com/mplab/mplab-x-ide) using the [XC8 compiler](https://www.microchip.com/mplab/compilers).
 
+ It builds with XC8 v4.00 and the PIC18F-K_DFP (PIC18F26K80) or PIC18Fxxxx_DFP (PIC18F2580) device pack. The [vscp](https://github.com/grodansparadis/vscp) repository must be checked out next to this one, as `../vscp`. Configurations:
+
+  * `relocated_26K80` and `relocated_2580`: release builds that start at 0x400, behind the bootloader.
+  * `debug_26K80` and `debug_2580`: builds without the bootloader.
+
+ To build from the command line, in `Frankfurt RS-232.X`: `make CONF=relocated_26K80 build`. The hex file is put in `dist/relocated_26K80/production`.
+
   * Binary release files is available [here](https://github.com/grodansparadis/can4vscp-frankfurt-rs232/releases)
 
 ### MDF - Module Description File(s)

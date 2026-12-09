@@ -14,6 +14,12 @@ tagged, rename **Unreleased** to the version and date, and start a new
 - Fix masks 0 and 1 being swapped (setMask and the ASCII MASK command)
 - Persistent filters and masks were saved as the last received CAN id instead of the given value
 - Writing the default EEPROM content only cleared the first filter and mask byte
+- Build with XC8 v4.00 (was XC8 1.21). The peripheral library (plib) is not part of newer XC8 versions: the USART, timer, data EEPROM and itoa/ultoa/stristr functions the firmware used are now in xc8-compat.c. The project uses PIC18F-K_DFP 1.15.303 and PIC18Fxxxx_DFP 1.7.171
+- The interrupt routine is now at the high priority vector (0x408 behind the bootloader). Interrupt priorities are not enabled, so all interrupts go there; before, the routine was at the low priority vector and was reached by running through empty flash
+- On the PIC18F2xK80 the ECAN receive flags are read from PIR5 (the PIC18F2580 has them in PIR3)
+- Strings are sent without the terminating NUL byte that the peripheral library sent after each one
+- Statistics printed in hex showed only the low 16 bits of the 32 bit counters
+- The vscp-firmware folders are no longer on the include path: their old inttypes.h conflicts with the compiler's
 - Corrected spelling in documentation, MDF and comments, the CAN4VSCP bus name and mailto links.
 - Updated license to CERN (c841268)
 - Added pictures from the website (150f319)
