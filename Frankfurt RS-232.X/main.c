@@ -665,12 +665,12 @@ void init_app_eeprom(void)
 
     // Set all filters to 0xff
     for ( i = MODULE_EEPROM_FILTER0; i < (MODULE_EEPROM_FILTER15 + 4); i++ ) {
-        eeprom_write( MODULE_EEPROM_FILTER0, 0xFF );
+        eeprom_write( i, 0xFF );
     }
 
     // Set all masks 0x00 - All allowed
     for (i = MODULE_EEPROM_MASK0; i < (MODULE_EEPROM_MASK1 + 4); i++) {
-        eeprom_write( MODULE_EEPROM_MASK0, 0x00 );
+        eeprom_write( i, 0x00 );
     }
 
     eeprom_write( MODULE_LOCAL_ECHO, 0 );
@@ -1323,26 +1323,10 @@ void doModeVerbose(void)
                 // Must be in Config mode to change many of settings.
                 ECANSetOperationMode(ECAN_OP_MODE_CONFIG);
 
-                maskno ? ECANSetRXM0Value(id, ECAN_MSG_XTD) :
-                        ECANSetRXM1Value(id, ECAN_MSG_XTD);
+                setMask(maskno, id, bPersistent);
 
                 // Go back to normal mode
                 ECANSetOperationMode(ECAN_OP_MODE_NORMAL);
-
-                if ( bPersistent ) {
-                    if ( 0 == maskno ) {
-                        eeprom_write( MODULE_EEPROM_MASK0, ( ( id >> 24 ) & 0xff ) );
-                        eeprom_write( MODULE_EEPROM_MASK0 + 1, ( ( id >> 16 ) & 0xff ) );
-                        eeprom_write( MODULE_EEPROM_MASK0 + 2, ( ( id >> 8 ) & 0xff ) );
-                        eeprom_write( MODULE_EEPROM_MASK0 + 3, ( id & 0xff ) );
-                    }
-                    else {
-                        eeprom_write( MODULE_EEPROM_MASK1, ( ( id >> 24 ) & 0xff ) );
-                        eeprom_write( MODULE_EEPROM_MASK1 + 1, ( ( id >> 16 ) & 0xff ) );
-                        eeprom_write( MODULE_EEPROM_MASK1 + 2, ( ( id >> 8 ) & 0xff ) );
-                        eeprom_write( MODULE_EEPROM_MASK1 + 3, ( id & 0xff ) );
-                    }
-                }
 
                 VSCP_PUTS_USART((char *) "+OK\r\n");
 
@@ -1781,60 +1765,46 @@ void doModeVscp( void )
                     ECANSetOperationMode(ECAN_INIT_DISABLE);
                     sendVSCPDriverCommandReply(0, VSCP_DRIVER_COMMAND_CLOSE);
                 }
-                // * * * Set filter * * *
-                else if (cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD ] ==
-                        VSCP_DRIVER_COMMAND_SET_FILTER) {
+                // * * * Set filter / Set mask * * *
+                // Payload: command, filter 0-15 or mask 0-1, id (4 bytes,
+                // MSB first), persistent (0/1)
+                else if ( ( cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD ] ==
+                            VSCP_DRIVER_COMMAND_SET_FILTER ) ||
+                          ( cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD ] ==
+                            VSCP_DRIVER_COMMAND_SET_MASK ) ) {
 
-                    if ( ( ( ( (uint16_t)cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_SIZE_PAYLOAD_MSB ] << 8 ) |
-                            cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_SIZE_PAYLOAD_MSB ] ) < 6 ) &&
-                            ( cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 1 ] < 16 ) ) {
-                        // Payload is to small
-                        sendVSCPDriverCommandReply(1, VSCP_DRIVER_COMMAND_SET_FILTER);
+                    uint8_t cmd = cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD ];
+                    uint8_t idx = cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 1 ];
+                    uint16_t size = ( ( (uint16_t)cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_SIZE_PAYLOAD_MSB ] ) << 8 ) |
+                                    cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_SIZE_PAYLOAD_LSB ];
+                    uint8_t maxIdx = ( VSCP_DRIVER_COMMAND_SET_FILTER == cmd ) ? 15 : 1;
+
+                    if ( ( size < 7 ) || ( idx > maxIdx ) ) {
+                        // Payload is too small or no such filter/mask
+                        sendVSCPDriverCommandReply(1, cmd);
                     }
                     else {
-                        // Must be in Config mode to change settings.
+                        uint32_t val = ( ( (uint32_t)cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 2 ] ) << 24 ) |
+                                       ( ( (uint32_t)cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 3 ] ) << 16 ) |
+                                       ( ( (uint32_t)cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 4 ] ) << 8 ) |
+                                       cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 5 ];
+                        BOOL bPersistent = ( 0 != cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 6 ] );
+
+                        // Must be in Config mode to change settings. Return to
+                        // the mode the interface was in (it may be closed).
+                        ECAN_OP_MODE prevmode = ECANGetOperationMode();
                         ECANSetOperationMode(ECAN_OP_MODE_CONFIG);
 
-                        uint8_t filter = (((uint32_t)cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 2 ]) << 24 ) |
-                                        (((uint32_t)cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 3 ]) << 16 ) |
-                                        (((uint32_t)cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 4 ]) << 8 ) |
-                                        cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 5 ];
-                        setFilter( cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 1 ],
-                                    filter,
-                                    cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 6 ] );
+                        if ( VSCP_DRIVER_COMMAND_SET_FILTER == cmd ) {
+                            setFilter( idx, val, bPersistent );
+                        }
+                        else {
+                            setMask( idx, val, bPersistent );
+                        }
 
-                        // Go back to normal mode
-                        ECANSetOperationMode(ECAN_OP_MODE_NORMAL);
+                        ECANSetOperationMode(prevmode);
 
-                        sendVSCPDriverCommandReply(0, VSCP_DRIVER_COMMAND_SET_FILTER);
-                    }
-                }
-                // * * * Set mask * * *
-                else if (cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD ] ==
-                        VSCP_DRIVER_COMMAND_SET_MASK) {
-
-                    if ( ( ( ( (uint16_t)cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_SIZE_PAYLOAD_MSB ] << 8 ) |
-                            cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_SIZE_PAYLOAD_MSB ] ) < 6 ) &&
-                            ( cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 1 ] < 2 ) ) {
-                        // Payload is to small
-                        sendVSCPDriverCommandReply(1, VSCP_DRIVER_COMMAND_SET_FILTER);
-                    }
-                    else {
-                        // Must be in Config mode to change settings.
-                        ECANSetOperationMode(ECAN_OP_MODE_CONFIG);
-
-                        uint8_t mask =  (((uint32_t)cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 2 ]) << 24 ) |
-                                        (((uint32_t)cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 3 ]) << 16 ) |
-                                        (((uint32_t)cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 4 ]) << 8 ) |
-                                        cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 5 ];
-                        setFilter( cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 1 ],
-                                    mask,
-                                    cmdbuf[ VSCP_SERIAL_DRIVER_POS_FRAME_PAYLOAD + 6 ] );
-
-                        // Go back to normal mode
-                        ECANSetOperationMode(ECAN_OP_MODE_NORMAL);
-
-                        sendVSCPDriverCommandReply(1, VSCP_DRIVER_COMMAND_SET_FILTER);
+                        sendVSCPDriverCommandReply(0, cmd);
                     }
                 }
                 else {
@@ -3541,10 +3511,10 @@ void setFilter(uint8_t nFilter, uint32_t val, BOOL bPersistent )
     }
 
     if ( bPersistent ) {
-        eeprom_write( MODULE_EEPROM_FILTER0 + 0 + 4*nFilter, ( ( id >> 24 ) & 0xff ) );
-        eeprom_write( MODULE_EEPROM_FILTER0 + 1 + 4*nFilter, ( ( id >> 16 ) & 0xff ) );
-        eeprom_write( MODULE_EEPROM_FILTER0 + 2 + 4*nFilter, ( ( id >> 8 ) & 0xff ) );
-        eeprom_write( MODULE_EEPROM_FILTER0 + 3 + 4*nFilter, ( id & 0xff ) );
+        eeprom_write( MODULE_EEPROM_FILTER0 + 0 + 4*nFilter, ( ( val >> 24 ) & 0xff ) );
+        eeprom_write( MODULE_EEPROM_FILTER0 + 1 + 4*nFilter, ( ( val >> 16 ) & 0xff ) );
+        eeprom_write( MODULE_EEPROM_FILTER0 + 2 + 4*nFilter, ( ( val >> 8 ) & 0xff ) );
+        eeprom_write( MODULE_EEPROM_FILTER0 + 3 + 4*nFilter, ( val & 0xff ) );
     }
 
 }
@@ -3553,30 +3523,28 @@ void setFilter(uint8_t nFilter, uint32_t val, BOOL bPersistent )
 // changeBaudrate
 //
 
+///////////////////////////////////////////////////////////////////////////////
+// setMask
+//
+// The CAN module must be in configuration mode, like for setFilter.
+//
+
 void setMask( uint8_t nMask, uint32_t mask, BOOL bPersistent )
 {
-    // Must be in Config mode to change many of settings.
-    ECANSetOperationMode(ECAN_OP_MODE_CONFIG);
+    uint8_t eepromPos = ( 0 == nMask ) ? MODULE_EEPROM_MASK0 : MODULE_EEPROM_MASK1;
 
-    nMask ? ECANSetRXM0Value(mask, ECAN_MSG_XTD) :
-                ECANSetRXM1Value(mask, ECAN_MSG_XTD);
-
-    // Go back to normal mode
-    ECANSetOperationMode(ECAN_OP_MODE_NORMAL);
+    if ( 0 == nMask ) {
+        ECANSetRXM0Value(mask, ECAN_MSG_XTD);
+    }
+    else {
+        ECANSetRXM1Value(mask, ECAN_MSG_XTD);
+    }
 
     if ( bPersistent ) {
-        if ( 0 == nMask ) {
-            eeprom_write( MODULE_EEPROM_MASK0, ( ( id >> 24 ) & 0xff ) );
-            eeprom_write( MODULE_EEPROM_MASK0 + 1, ( ( id >> 16 ) & 0xff ) );
-            eeprom_write( MODULE_EEPROM_MASK0 + 2, ( ( id >> 8 ) & 0xff ) );
-            eeprom_write( MODULE_EEPROM_MASK0 + 3, ( id & 0xff ) );
-        }
-        else {
-            eeprom_write( MODULE_EEPROM_MASK1, ( ( id >> 24 ) & 0xff ) );
-            eeprom_write( MODULE_EEPROM_MASK1 + 1, ( ( id >> 16 ) & 0xff ) );
-            eeprom_write( MODULE_EEPROM_MASK1 + 2, ( ( id >> 8 ) & 0xff ) );
-            eeprom_write( MODULE_EEPROM_MASK1 + 3, ( id & 0xff ) );
-        }
+        eeprom_write( eepromPos, ( ( mask >> 24 ) & 0xff ) );
+        eeprom_write( eepromPos + 1, ( ( mask >> 16 ) & 0xff ) );
+        eeprom_write( eepromPos + 2, ( ( mask >> 8 ) & 0xff ) );
+        eeprom_write( eepromPos + 3, ( mask & 0xff ) );
     }
 }
 
@@ -3710,6 +3678,14 @@ int8_t getVSCPFrame(uint16_t *pvscpclass,
 
 int8_t sendCANFrame(uint32_t id, uint8_t dlc, uint8_t *pdata)
 {
+    // Only normal and loopback mode can send. A frame queued in listen only
+    // (or closed) mode is never sent, and the adapter stopped answering the
+    // host after one was queued in listen only mode.
+    ECAN_OP_MODE opmode = ECANGetOperationMode();
+    if ((ECAN_OP_MODE_NORMAL != opmode) && (ECAN_OP_MODE_LOOP != opmode)) {
+        return FALSE;
+    }
+
     if (!ECANSendMessage(id, pdata, dlc, ECAN_TX_XTD_FRAME)) {
         // Failed to send frame
         can_transmitOverruns++;
