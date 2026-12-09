@@ -7,6 +7,8 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+## v1.2.0 - 2026-12-09
+
 - Fix the CAN id of frames sent from the host: the first id byte was shifted by 26 instead of 24, so the priority, hard coded bit and class bit 8 (id bits 24-28) were wrong on every frame
 - Fix the swapped LISTEN and LOOPBACK commands of the binary (VSCP serial) protocol: LISTEN set loopback mode and LOOPBACK set listen only mode
 - Refuse (NACK) CAN frames from the host unless the interface is in normal or loopback mode: a frame sent in listen only mode made the adapter stop answering until it was power cycled
