@@ -120,14 +120,8 @@ void compat_timer0_write(uint16_t value)
     TMR0L = (uint8_t)value;
 }
 
-uint16_t compat_timer0_read(void)
-{
-    uint8_t low = TMR0L;         /* Reading TMR0L latches TMR0H (16 bit mode) */
-    return ((uint16_t)TMR0H << 8) | low;
-}
-
 /* --------------------------------------------------------------------------
- * Timer3: 16 bit read/write, Fosc/4, prescaler 1:1, no interrupt.
+ * Timer3: 16 bit read/write, Fosc/4, prescaler 1:8, interrupt on.
  */
 
 void compat_timer3_open(void)
@@ -141,11 +135,11 @@ void compat_timer3_open(void)
     T3CONbits.RD16 = 1;
     T3CONbits.TMR3CS = 0b00;     /* Fosc/4 */
 #endif
-    T3CONbits.T3CKPS = 0b00;     /* 1:1 */
+    T3CONbits.T3CKPS = 0b11;     /* 1:8 */
     TMR3H = 0;
     TMR3L = 0;
     PIR2bits.TMR3IF = 0;
-    PIE2bits.TMR3IE = 0;
+    PIE2bits.TMR3IE = 1;
     T3CONbits.TMR3ON = 1;
 }
 

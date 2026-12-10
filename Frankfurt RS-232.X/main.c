@@ -81,6 +81,8 @@ fifo_t canInputFifo;
 
 volatile uint32_t timer = 0;        // Millisecond timer
 volatile uint32_t timekeeper = 0;   // Nill to measure time
+volatile uint32_t timestampBase = 0; // Timestamp at the last Timer3 overflow (us)
+volatile uint8_t timestampFrac = 0; // and the rest in units of 0.2 us
 volatile uint16_t loopTime = 0;     // Milliseconds since the main loop was alive
 __persistent uint16_t restartMark;  // RESTART_MARK after a restart by the timer
 volatile uint8_t ledFunctionality;  // Init. LED functionality
@@ -240,8 +242,7 @@ void __interrupt(high_priority) Interrupt(void)
     // Time0 overflow - 1ms timer
     else if (1 == INTCONbits.TMR0IF) {
 
-        // Add the ticks since the overflow, so no time is lost
-        WriteTimer0(TIMER0_RELOAD_VALUE + ReadTimer0());
+        WriteTimer0(TIMER0_RELOAD_VALUE);
 
         timer++;
         timekeeper++;
@@ -289,6 +290,17 @@ void __interrupt(high_priority) Interrupt(void)
         }
 
         INTCONbits.TMR0IF = 0; // Clear Timer0 Interrupt Flag
+    }
+
+    // Timer3 overflow - timestamps, every 65536 * 0.8 = 52428.8 us
+    if ( PIR2bits.TMR3IF ) {
+        PIR2bits.TMR3IF = 0;
+        timestampBase += 52428;
+        timestampFrac += 4;
+        if ( timestampFrac >= 5 ) {
+            timestampFrac -= 5;
+            timestampBase++;
+        }
     }
 
     // CAN error
@@ -576,11 +588,11 @@ void init()
     OpenTimer0(TIMER_INT_ON & T0_16BIT & T0_SOURCE_INT & T0_PS_1_8);
     WriteTimer0(TIMER0_RELOAD_VALUE);
 
-    // Initialize microsecond timer  10 MHz
+    // Initialize timestamp timer, 1.25 MHz
 #if defined(_18F2580)
-    OpenTimer3( T3_SOURCE_INT & T3_PS_1_1 & T3_16BIT_RW & T3_SYNC_EXT_OFF & TIMER_INT_OFF );
+    OpenTimer3( T3_SOURCE_INT & T3_PS_1_8 & T3_16BIT_RW & T3_SYNC_EXT_OFF & TIMER_INT_ON );
 #else
-    OpenTimer3( T3_SOURCE_FOSC_4 & T3_PS_1_1 & T3_16BIT_RW & T3_SYNC_EXT_OFF & TIMER_INT_OFF, 0 );
+    OpenTimer3( T3_SOURCE_FOSC_4 & T3_PS_1_8 & T3_16BIT_RW & T3_SYNC_EXT_OFF & TIMER_INT_ON, 0 );
 #endif
     WriteTimer3( 0x0000 );
 
@@ -2294,26 +2306,30 @@ void sendVSCPDriverCommandReply(uint8_t cmdReplyCode, uint8_t cmdCode)
 ///////////////////////////////////////////////////////////////////////////////
 // getTimestamp
 //
-// Microseconds since start, wraps after 71 minutes. Timer0 counts 0.8 us ticks
-// from TIMER0_RELOAD_VALUE and overflows every millisecond.
+// Microseconds since start, wraps after 71 minutes. Timer3 runs freely with
+// 0.8 us ticks and is never written, so no time is lost. The interrupt adds the
+// 52428.8 us of each overflow to timestampBase and timestampFrac (0.2 us).
 //
 
 uint32_t getTimestamp(void)
 {
-    uint32_t ms;
+    uint32_t base;
+    uint32_t fifths;    // Units of 0.2 us
     uint16_t ticks;
 
     di();
-    ticks = ReadTimer0() - TIMER0_RELOAD_VALUE;
-    ms = timer;
-    if ( INTCONbits.TMR0IF ) {
+    ticks = ReadTimer3();
+    base = timestampBase;
+    fifths = timestampFrac;
+    if ( PIR2bits.TMR3IF ) {
         // Overflow that the interrupt has not handled yet
-        ticks = ReadTimer0();
-        ms++;
+        ticks = ReadTimer3();
+        base += 52428;
+        fifths += 4;
     }
     ei();
 
-    return ms * 1000 + ( (uint32_t)ticks * 4 ) / 5;
+    return base + ( (uint32_t)ticks * 4 + fifths ) / 5;
 }
 
 ///////////////////////////////////////////////////////////////////////////////

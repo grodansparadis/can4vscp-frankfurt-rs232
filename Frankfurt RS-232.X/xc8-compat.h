@@ -82,20 +82,18 @@ void compat_usart_puts(const char *s);
 #define T0_PS_1_8         0xf2
 #define T3_SOURCE_INT     0xfd
 #define T3_SOURCE_FOSC_4  0x3f
-#define T3_PS_1_1         0xcf
+#define T3_PS_1_8         0xff
 #define T3_16BIT_RW       0xff
 #define T3_SYNC_EXT_OFF   0xff
 
 void compat_timer0_open(void);
 void compat_timer0_write(uint16_t value);
-uint16_t compat_timer0_read(void);
 void compat_timer3_open(void);
 uint16_t compat_timer3_read(void);
 void compat_timer3_write(uint16_t value);
 
 #define OpenTimer0(config)      compat_timer0_open()
 #define WriteTimer0(value)      compat_timer0_write(value)
-#define ReadTimer0()            compat_timer0_read()
 #if defined(_18F2580)
 #define OpenTimer3(config)      compat_timer3_open()
 #else

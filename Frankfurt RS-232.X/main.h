@@ -98,7 +98,7 @@
 //
 // Timer2 use 156 and prescaler 1:8
 //
-#define TIMER0_RELOAD_VALUE             0xfb1e  // 1250 ticks of 0.8 us = 1 ms
+#define TIMER0_RELOAD_VALUE             0xfb1d
 
 // The adapter restarts if the main loop stands still this long (ms)
 #define MAIN_LOOP_TIMEOUT               10000u
