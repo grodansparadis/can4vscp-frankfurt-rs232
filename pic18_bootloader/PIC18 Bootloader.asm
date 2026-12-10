@@ -124,11 +124,11 @@
 ; CONFIG1L
   CONFIG  RETEN = OFF           ; VREG Sleep Enable bit (Ultra low-power regulator is Disabled (Controlled by REGSLP bit))
   CONFIG  INTOSCSEL = HIGH      ; LF-INTOSC Low-power Enable bit (LF-INTOSC in High-power mode during Sleep)
-  CONFIG  SOSCSEL = HIGH        ; SOSC Power Selection and mode Configuration bits (High Power SOSC circuit selected)
+  CONFIG  SOSCSEL = DIG         ; SOSC Power Selection and mode Configuration bits (Digital mode, RC0/RC1 are I/O, status LED on RC1)
   CONFIG  XINST = OFF           ; Extended Instruction Set (Disabled)
 
 ; CONFIG1H
-  CONFIG  FOSC = INTIO2         ; Oscillator (Internal RC oscillator)
+  CONFIG  FOSC = HS2            ; Oscillator (HS oscillator, 10 MHz crystal, same as the application)
   CONFIG  PLLCFG = ON           ; PLL x4 Enable bit (Enabled)
   CONFIG  FCMEN = OFF           ; Fail-Safe Clock Monitor (Disabled)
   CONFIG  IESO = OFF            ; Internal External Oscillator Switch Over Mode (Disabled)
