@@ -41,6 +41,12 @@
 #define SIZE_CAN_INPUT_FIFO             38      // Max total 512 bytes
                                                 // (13* this value) is total memory
                                                 // for buffer
+
+// CAN frames in one multi frame to the host. A record is id (4), timestamp (4),
+// dlc (1) and data (8). wrkbuf holds a full multi frame with timestamps.
+#define MAX_MULTI_CANAL_FRAMES          5
+#define MAX_CANAL_RECORD_SIZE           17
+
 // Working modes
 #define WORKING_MODE_VERBOSE            0
 #define WORKING_MODE_VSCP_DRIVER        1
@@ -53,24 +59,21 @@
 // Default
 #define DEFAULT_REGISTER_RW_TIMEOUT     20u // Reg r/w timeout
 
-// Baudrates 40MHz
-#define BAUDRATE_9600                   64  // BRGH=0 0.16%
-#define BAUDRATE_19200                  128 // BRGH=1 0,16%   windows linux
-#define BAUDRATE_38400                  64  // BRGH=1 0.16%   windows linux
-#define BAUDRATE_57600                  42  // BRGH=1 0.94%   windows linux
-#define BAUDRATE_115200                 21  // BRGH=1 1.36%   windows linux
-#define BAUDRATE_128000                 19  // BRGH=1 2.34%   Works fine on Windows, Not working on Linux
-#define BAUDRATE_230400                 10  // BRGH=1 1.36%  Not working on windows, Works well in Linux
-#define BAUDRATE_256000                 9   // BRGH=1 2.34%   Works fine on windows, Not working on Linux
-#define BAUDRATE_460800                 4   // BRGH=1 8.51%   Not working on windows, Not working on Linux
-#define BAUDRATE_500000                 4   // BRGH=1 0%      Works fine on windows, Works fine on Linux
-#define BAUDRATE_625000                 3   // BRGH=1 (0/0 for 0% error) Works bad on windows, Not working on windows
-#define BAUDRATE_921600                 2   // BRGH=1 -9.58%  Not working on windows, Works bad on Linux
-#define BAUDRATE_1000000                2   // BRGH=1 16.67%  Not working on windows, Works bad on Linux
-
-#define ENHANCED_BAUDRATE_115200        15  // BRGH=1 -0.22%
-#define ENHANCED_BAUDRATE_625000        15   // BRGH=1 0%
-#define ENHANCED_BAUDRATE_1000000       9   // BRGH=1 0%
+// Baudrate generator values for 40 MHz, BRGH = 1 and BRG16 = 1:
+// baudrate = 40000000 / (4 * (value + 1))
+#define BAUDRATE_9600                   1041 //    9597 baud, -0.03%
+#define BAUDRATE_19200                  520  //   19194 baud, -0.03%
+#define BAUDRATE_38400                  259  //   38462 baud, +0.16%
+#define BAUDRATE_57600                  173  //   57471 baud, -0.22%
+#define BAUDRATE_115200                 86   //  114943 baud, -0.22%
+#define BAUDRATE_128000                 77   //  128205 baud, +0.16%
+#define BAUDRATE_230400                 42   //  232558 baud, +0.94%
+#define BAUDRATE_256000                 38   //  256410 baud, +0.16%
+#define BAUDRATE_460800                 21   //  454545 baud, -1.36%
+#define BAUDRATE_500000                 19   //  500000 baud, +0.00%
+#define BAUDRATE_625000                 15   //  625000 baud, +0.00%
+#define BAUDRATE_921600                 10   //  909091 baud, -1.36%
+#define BAUDRATE_1000000                9    // 1000000 baud, +0.00%
 
 #define SET_BAUDRATE_115200             0
 #define SET_BAUDRATE_128000             1

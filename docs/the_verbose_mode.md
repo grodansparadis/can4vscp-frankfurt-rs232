@@ -359,23 +359,23 @@ Set timestamp on or off. When on, timestamps will be included in incoming frames
 
 With this setting you can temporarily change the baudrate of the serial line. Restarting the module makes it go back to the default baudrate 115200 baud again. The following settings are available
 
-| Baudrate | Code | Error | Windows | Linux |
-| --- | --- | --- | --- | --- |
-| 115200 | 0 | -1.36% | yes | yes |
-| 128000 | 1 | -2.34% | yes | no |
-| 230400 | 2 | -1.36% | no | yes |
-| 256000 | 3 | -2.34% | yes | no |
-| 460800 | 4 | 8.51% | no | no |
-| 500000 | 5 | 0% | yes | yes |
-| 625000 | 6 | 0% | bad | no |
-| 921600 | 7 | -9.58% | no | bad |
-| 1000000 | 8 | 16.67% | no | bad |
-| 9600 | 9 | 0.16% | yes | yes |
-| 19200 | 10 | 0,16% | yes | yes |
-| 38400 | 11 | 0,16% | yes | yes |
-| 57600 | 12 | 0.94% | yes | yes |
+| Baudrate | Code | Actual rate | Error |
+| --- | --- | --- | --- |
+| 115200 | 0 | 114943 | -0.22% |
+| 128000 | 1 | 128205 | +0.16% |
+| 230400 | 2 | 232558 | +0.94% |
+| 256000 | 3 | 256410 | +0.16% |
+| 460800 | 4 | 454545 | -1.36% |
+| 500000 | 5 | 500000 | 0% |
+| 625000 | 6 | 625000 | 0% |
+| 921600 | 7 | 909091 | -1.36% |
+| 1000000 | 8 | 1000000 | 0% |
+| 9600 | 9 | 9597 | -0.03% |
+| 19200 | 10 | 19194 | -0.03% |
+| 38400 | 11 | 38462 | +0.16% |
+| 57600 | 12 | 57471 | -0.22% |
 
-Tests on Windows and Linux has been done on a Windows 10 machine and an Ubuntu machine with the USB serial adapter that ship with Frankfurt RS-232.
+The table is for firmware after v1.2.0. In v1.2.0 and earlier the codes for 460800, 921600, 1000000 and 9600 gave other baudrates (500000, 833333, 833333 and 38462). Not every serial adapter supports every baudrate.
 
 **Format:**<br>
 

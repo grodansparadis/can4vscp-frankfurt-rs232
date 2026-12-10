@@ -105,7 +105,7 @@ uint32_t uart_transmitOverruns = 0; // UART send overruns.
 
 uint8_t pos = 0;
 char cmdbuf[80];
-char wrkbuf[80];
+char wrkbuf[ MAX_MULTI_CANAL_FRAMES * MAX_CANAL_RECORD_SIZE ];
 
 // VSCP driver mode
 BOOL stateVscpDriver = STATE_VSCP_SERIAL_DRIVER_WAIT_FOR_FRAME_START;
@@ -539,7 +539,6 @@ void init()
     PORTCbits.RC4 = 1; // Activate clear to send
 
     // Initialise UART
-    // 230400 (10), 500000 (4) and 625000 (3) 115200 (20)
     VSCP_OPEN_USART( USART_TX_INT_OFF &
                     USART_RX_INT_ON &
                     USART_ASYNCH_MODE &
@@ -2380,7 +2379,7 @@ BOOL receiveSendEventCANAL(void)
 
         // Payload length
         sendEscapedUartData(0, &crc);
-        sendEscapedUartData(5 + dlc, &crc);
+        sendEscapedUartData((bTimestamp ? 9 : 5) + dlc, &crc);
 
 
         // * * * *  P A Y L O A D  * * * *
@@ -2514,7 +2513,7 @@ BOOL receiveSendMultiEventCANAL(void)
             msgcount++; // Another message
 
         } while ( ( msgcount < caps.maxCanalFrames ) &&     // Max host accepts
-                  ( msgcount < 5 ) &&                       // We send max five
+                  ( msgcount < MAX_MULTI_CANAL_FRAMES ) &&  // Max we send
                     getCANFrame( &id, &dlc, &data ) );
 
         // * * * *  P A Y L O A D  * * * *
@@ -3553,71 +3552,78 @@ void setMask( uint8_t nMask, uint32_t mask, BOOL bPersistent )
 
 void changeBaudrate( uint8_t nBaud )
 {
+    uint16_t brg;
+
     switch( nBaud ) {
 
         case SET_BAUDRATE_128000:
-            nBaud = BAUDRATE_128000;
+            brg = BAUDRATE_128000;
             break;
 
         case SET_BAUDRATE_230400:
-            nBaud = BAUDRATE_230400;
+            brg = BAUDRATE_230400;
             break;
 
         case SET_BAUDRATE_256000:
-            nBaud = BAUDRATE_256000;
+            brg = BAUDRATE_256000;
             break;
 
         case SET_BAUDRATE_460800:
-            nBaud = BAUDRATE_460800;
+            brg = BAUDRATE_460800;
             break;
 
         case SET_BAUDRATE_500000:
-            nBaud = BAUDRATE_500000;
+            brg = BAUDRATE_500000;
             break;
 
         case SET_BAUDRATE_625000:
-            nBaud = BAUDRATE_625000;
+            brg = BAUDRATE_625000;
             break;
 
         case SET_BAUDRATE_921600:
-            nBaud = BAUDRATE_921600;
+            brg = BAUDRATE_921600;
             break;
 
         case SET_BAUDRATE_1000000:
-            nBaud = BAUDRATE_1000000;
+            brg = BAUDRATE_1000000;
             break;
 
         case SET_BAUDRATE_9600:
-            nBaud = BAUDRATE_9600;
+            brg = BAUDRATE_9600;
             break;
 
         case SET_BAUDRATE_19200:
-            nBaud = BAUDRATE_19200;
+            brg = BAUDRATE_19200;
             break;
 
         case SET_BAUDRATE_38400:
-            nBaud = BAUDRATE_38400;
+            brg = BAUDRATE_38400;
             break;
 
         case SET_BAUDRATE_57600:
-            nBaud = BAUDRATE_57600;
+            brg = BAUDRATE_57600;
             break;
 
         case SET_BAUDRATE_115200:
         default:
-            nBaud = BAUDRATE_115200;
+            brg = BAUDRATE_115200;
             break;
     }
 
-//#if defined(_18F2580)
+    // The answer to the host must be out before the USART is closed, or its
+    // last byte is cut off and the host never sees a complete ACK. The delay
+    // covers the stop bit at the lowest baudrate (104 us at 9600).
+    while (VSCP_BUSY_USART());
+    __delay_us(200);
+
+    LATCbits.LATC6 = 1; // Keep TX at idle level while the USART is closed
     VSCP_CLOSE_USART();
-//#endif
     VSCP_OPEN_USART( USART_TX_INT_OFF &
                     USART_RX_INT_ON &
                     USART_ASYNCH_MODE &
                     USART_EIGHT_BIT &
                     USART_BRGH_HIGH,
-                    nBaud );
+                    brg );
 }
 
 ///////////////////////////////////////////////////////////////////////////////
