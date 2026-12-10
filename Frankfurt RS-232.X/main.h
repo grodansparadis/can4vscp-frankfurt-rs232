@@ -98,7 +98,11 @@
 //
 // Timer2 use 156 and prescaler 1:8
 //
-#define TIMER0_RELOAD_VALUE             0xfb1d
+#define TIMER0_RELOAD_VALUE             0xfb1e  // 1250 ticks of 0.8 us = 1 ms
+
+// The adapter restarts if the main loop stands still this long (ms)
+#define MAIN_LOOP_TIMEOUT               10000u
+#define RESTART_MARK                    0xA55Au
 
 // Our capabilities
 #define OUR_CAPS_MAX_CANAL_FRAMES       1
@@ -178,6 +182,7 @@ void doModeVscpNode();
 void init( void );
 void init_app_ram( void );
 void init_app_eeprom( void );
+uint32_t getTimestamp( void );
 
 uint8_t calcCRC( uint8_t *p, uint8_t len );
 void sendEscapedUartData( uint8_t c, uint8_t *pcrc );

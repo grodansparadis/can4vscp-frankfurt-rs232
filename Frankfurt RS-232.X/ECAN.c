@@ -948,6 +948,11 @@ _SaveMessage:
     temp.Val = *(ptr+5);
     *dataLen = temp.Val & 0b00001111;
 
+    // The DLC field can hold 9-15 but a frame never has more than eight data
+    // bytes, and the caller's buffer is eight bytes.
+    if ( *dataLen > 8 )
+        *dataLen = 8;
+
     // Determine whether this was RTR or not.
     if ( temp.bits.b6 )
         *msgFlags |= ECAN_RX_RTR_FRAME;

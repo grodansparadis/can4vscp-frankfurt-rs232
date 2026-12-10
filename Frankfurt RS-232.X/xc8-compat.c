@@ -120,6 +120,12 @@ void compat_timer0_write(uint16_t value)
     TMR0L = (uint8_t)value;
 }
 
+uint16_t compat_timer0_read(void)
+{
+    uint8_t low = TMR0L;         /* Reading TMR0L latches TMR0H (16 bit mode) */
+    return ((uint16_t)TMR0H << 8) | low;
+}
+
 /* --------------------------------------------------------------------------
  * Timer3: 16 bit read/write, Fosc/4, prescaler 1:1, no interrupt.
  */

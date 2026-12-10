@@ -90,16 +90,17 @@ uint16_t fifo_write(fifo_t *f, const void *buf, uint32_t nbytes)
 //
 // Get the size of the FIFO
 //
-// The number of bytes that can be written to the fifo is returned
+// The number of bytes that can be written to the fifo is returned. One byte
+// is always unused, to tell a full fifo from an empty one.
 //
 
 uint16_t fifo_getFree(fifo_t *f)
 {
     if (f->head < f->tail) {
-        return (f->tail - f->head);
+        return (f->tail - f->head - 1);
     }
     else {
-        return (f->size + (f->tail - f->head));
+        return (f->size - (f->head - f->tail) - 1);
     }
 }
 

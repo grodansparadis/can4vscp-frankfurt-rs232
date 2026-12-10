@@ -57,6 +57,11 @@
 #endif
 
 
+// Feed the watchdog and the main loop supervision in the timer interrupt. The
+// hardware watchdog alone is not enough: its configuration bits are set by the
+// bootloader and it can be off or take more than an hour.
+#define mainLoopAlive()     do { ClrWdt(); loopTime = 0; } while (0)
+
 uint8_t mode;                       // Unit working mode
 
 // For interrupt CAN receive
@@ -76,6 +81,8 @@ fifo_t canInputFifo;
 
 volatile uint32_t timer = 0;        // Millisecond timer
 volatile uint32_t timekeeper = 0;   // Nill to measure time
+volatile uint16_t loopTime = 0;     // Milliseconds since the main loop was alive
+__persistent uint16_t restartMark;  // RESTART_MARK after a restart by the timer
 volatile uint8_t ledFunctionality;  // Init. LED functionality
 volatile uint16_t status_led_cnt;   // status LED counter
 // increase externally by one every
@@ -233,10 +240,17 @@ void __interrupt(high_priority) Interrupt(void)
     // Time0 overflow - 1ms timer
     else if (1 == INTCONbits.TMR0IF) {
 
-        WriteTimer0(TIMER0_RELOAD_VALUE);
+        // Add the ticks since the overflow, so no time is lost
+        WriteTimer0(TIMER0_RELOAD_VALUE + ReadTimer0());
 
         timer++;
         timekeeper++;
+
+        // Restart if the main loop stands still
+        if ( ++loopTime >= MAIN_LOOP_TIMEOUT ) {
+            restartMark = RESTART_MARK;
+            Reset();
+        }
 
         // Status LED
         status_led_cnt++;
@@ -400,6 +414,10 @@ int main(int argc, char** argv)
     VSCP_PUTS_USART((char*) "Copyright (C) 2014-2015 Paradise of the Frog AB, Sweden\r\n");
     VSCP_PUTS_USART((char*) "http://www.paradiseofthefrog.com\r\n");
     printFirmwareVersion();
+    if ( RESTART_MARK == restartMark ) {
+        VSCP_PUTS_USART((char*) "Restarted: the main loop had stopped\r\n");
+    }
+    restartMark = 0;
     printMode();
 
     // Wait for init. sequency to bring interface to verbose mode
@@ -413,7 +431,7 @@ int main(int argc, char** argv)
         timekeeper = 0;
         ledFunctionality = STATUS_LED_VERY_FAST_BLINK;
         while (timekeeper < 3000) {
-            ClrWdt(); // Feed the dog
+            mainLoopAlive(); // Feed the dog
             di();       // Disable interrupt
             if (1 == fifo_read(&serialInputFifo, &c, 1)) {
                 ei(); // Enable interrupt
@@ -466,7 +484,7 @@ int main(int argc, char** argv)
 
     while ( TRUE ) {
 
-        ClrWdt(); // Feed the dog
+        mainLoopAlive(); // Feed the dog
 
         // Check for UART overflow. This should not happen in normal
         // mode but does while debugging.
@@ -2274,6 +2292,31 @@ void sendVSCPDriverCommandReply(uint8_t cmdReplyCode, uint8_t cmdCode)
 }
 
 ///////////////////////////////////////////////////////////////////////////////
+// getTimestamp
+//
+// Microseconds since start, wraps after 71 minutes. Timer0 counts 0.8 us ticks
+// from TIMER0_RELOAD_VALUE and overflows every millisecond.
+//
+
+uint32_t getTimestamp(void)
+{
+    uint32_t ms;
+    uint16_t ticks;
+
+    di();
+    ticks = ReadTimer0() - TIMER0_RELOAD_VALUE;
+    ms = timer;
+    if ( INTCONbits.TMR0IF ) {
+        // Overflow that the interrupt has not handled yet
+        ticks = ReadTimer0();
+        ms++;
+    }
+    ei();
+
+    return ms * 1000 + ( (uint32_t)ticks * 4 ) / 5;
+}
+
+///////////////////////////////////////////////////////////////////////////////
 // receivePrintEventVerbose
 //
 
@@ -2297,7 +2340,7 @@ BOOL receivePrintEventVerbose(void)
         VSCP_PUTS_USART(wrkbuf);
         if ( bTimestamp ) {
             VSCP_PUTS_USART((char *) ",timestamp=");
-            sprintf(wrkbuf, bHex ? "0x%08lX" : "%lu", (timer<<16) | ReadTimer3()*10 );
+            sprintf(wrkbuf, bHex ? "0x%08lX" : "%lu", getTimestamp() );
             VSCP_PUTS_USART(wrkbuf);
         }
         VSCP_PUTS_USART((char *) ",class=");
@@ -2392,7 +2435,7 @@ BOOL receiveSendEventCANAL(void)
 
         // timestamp
         if ( bTimestamp ) {
-            uint32_t timestamp = (timer<<16) | ReadTimer3()*10;
+            uint32_t timestamp = getTimestamp();
             sendEscapedUartData( ((timestamp >> 24) & 0xff), &crc);
             sendEscapedUartData(((timestamp >> 16) & 0xff), &crc);
             sendEscapedUartData(((timestamp >> 8) & 0xff), &crc);
@@ -2489,7 +2532,7 @@ BOOL receiveSendMultiEventCANAL(void)
             pos++;
 
             if ( bTimestamp ) {
-                uint32_t timestamp = (timer<<16) | ReadTimer3()*10;
+                uint32_t timestamp = getTimestamp();
                 wrkbuf[ pos ] = (timestamp >> 24) & 0xff;
                 pos++;
                 wrkbuf[ pos ] = (timestamp >> 16) & 0xff;
@@ -2797,7 +2840,7 @@ BOOL readRegister(uint8_t nodeid, uint8_t reg, uint16_t timeout, uint8_t *value)
         timekeeper = 0;
         while (timekeeper < timeout) {
 
-            ClrWdt(); // Feed the dog
+            mainLoopAlive(); // Feed the dog
             checkCANBusState();
 
             if (getVSCPFrame(&vscpClass,
@@ -2847,7 +2890,7 @@ BOOL readRegisterExtended(uint8_t nodeid,
         timekeeper = 0;
         while (timekeeper < timeout) {
 
-            ClrWdt(); // Feed the dog
+            mainLoopAlive(); // Feed the dog
             checkCANBusState();
 
             if ( getVSCPFrame( &vscpClass,
@@ -2899,7 +2942,7 @@ BOOL writeRegister(uint8_t nodeid,
         timekeeper = 0;
         while (timekeeper < timeout) {
 
-            ClrWdt(); // Feed the dog
+            mainLoopAlive(); // Feed the dog
             checkCANBusState();
 
             if (getVSCPFrame(&vscpClass,
@@ -2950,7 +2993,7 @@ BOOL writeRegisterExtended(uint8_t nodeid,
         timekeeper = 0;
         while (timekeeper < timeout) {
 
-            ClrWdt(); // Feed the dog
+            mainLoopAlive(); // Feed the dog
             checkCANBusState();
 
             if (getVSCPFrame(&vscpClass,
@@ -3186,7 +3229,7 @@ void findNodes(void)
 
     for (i = 1; i != 0; i++) {
 
-        ClrWdt(); // Feed the dog
+        mainLoopAlive(); // Feed the dog
 
         if (readRegister( i,
                             0xE0,

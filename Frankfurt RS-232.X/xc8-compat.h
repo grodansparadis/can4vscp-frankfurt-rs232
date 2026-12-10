@@ -88,12 +88,14 @@ void compat_usart_puts(const char *s);
 
 void compat_timer0_open(void);
 void compat_timer0_write(uint16_t value);
+uint16_t compat_timer0_read(void);
 void compat_timer3_open(void);
 uint16_t compat_timer3_read(void);
 void compat_timer3_write(uint16_t value);
 
 #define OpenTimer0(config)      compat_timer0_open()
 #define WriteTimer0(value)      compat_timer0_write(value)
+#define ReadTimer0()            compat_timer0_read()
 #if defined(_18F2580)
 #define OpenTimer3(config)      compat_timer3_open()
 #else

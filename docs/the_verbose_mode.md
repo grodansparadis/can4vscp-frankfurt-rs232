@@ -353,7 +353,7 @@ Set local echo on or off.
 
 ##### TIMESTAMP
 
-Set timestamp on or off. When on, timestamps will be included in incoming frames.
+Set timestamp on or off. When on, timestamps will be included in incoming frames. The timestamp is in microseconds since the module started and wraps after 71 minutes.
 
 ##### BAUDRATE
 

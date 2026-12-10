@@ -110,7 +110,7 @@ Set the mode of the device. Second byte of the payload contains the requested mo
 
 ### Enable/disable timestamp
 
-Enable or disable timestamp.  Set payload byte 2 to zero to disable or to non zero to enable. The change is persistent.
+Enable or disable timestamp.  Set payload byte 2 to zero to disable or to non zero to enable. The change is persistent. The timestamp is in microseconds since the module started and wraps after 71 minutes. It is taken when the frame is sent to the host.
 
 ### Set baudrate
 
