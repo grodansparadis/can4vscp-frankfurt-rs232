@@ -7,6 +7,11 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- Baudrate change: wait until the answer is sent before the USART is closed. The last byte of the ACK was cut off, so the host never saw a complete ACK
+- Use the 16 bit baudrate generator. All baudrates are now within 1.4%; before, 460800 gave 500000 baud, 921600 and 1000000 gave 833333 and 9600 gave 38462
+- Fix a buffer overrun with timestamps on: five full CAN frames in one multi frame take 85 bytes, the buffer was 80
+- Frames with timestamps sent one at a time (CANAL_TIMESTAMP) had a payload size that did not include the four timestamp bytes
+
 ## v1.2.0 - 2026-12-09
 
 - Fix the CAN id of frames sent from the host: the first id byte was shifted by 26 instead of 24, so the priority, hard coded bit and class bit 8 (id bits 24-28) were wrong on every frame

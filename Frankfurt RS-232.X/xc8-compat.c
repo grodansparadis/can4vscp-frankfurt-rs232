@@ -39,15 +39,15 @@
 #endif
 
 /* --------------------------------------------------------------------------
- * USART: asynchronous, 8 bit, continuous receive, BRGH = 1, BRG16 = 0,
+ * USART: asynchronous, 8 bit, continuous receive, BRGH = 1, BRG16 = 1,
  * receive interrupt on, transmit interrupt off.
  */
 
-void compat_usart_open(uint8_t spbrg)
+void compat_usart_open(uint16_t spbrg)
 {
     U_TXSTA = 0;
     U_RCSTA = 0;
-    U_BAUDCON = 0;               /* BRG16 = 0: 8 bit baud rate generator */
+    U_BAUDCON = 0x08;            /* BRG16 = 1: 16 bit baud rate generator */
 
     U_TXSTAbits.BRGH = 1;
     U_RCSTAbits.CREN = 1;        /* Continuous receive */
@@ -55,8 +55,8 @@ void compat_usart_open(uint8_t spbrg)
     U_TXIE = 0;
     U_RCIE = 1;
 
-    U_SPBRG = spbrg;
-    U_SPBRGH = 0;
+    U_SPBRGH = (uint8_t)(spbrg >> 8);
+    U_SPBRG = (uint8_t)spbrg;
 
     U_TXSTAbits.TXEN = 1;
     U_RCSTAbits.SPEN = 1;

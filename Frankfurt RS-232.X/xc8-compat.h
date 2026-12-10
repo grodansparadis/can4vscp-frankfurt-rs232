@@ -42,8 +42,8 @@ typedef unsigned char BOOL;
 
 /* --------------------------------------------------------------------------
  * USART. The config argument is accepted for source compatibility and must
- * be the one configuration above; spbrg is the 8 bit baud rate generator
- * value for BRGH = 1, BRG16 = 0.
+ * be the one configuration above; spbrg is the 16 bit baud rate generator
+ * value for BRGH = 1, BRG16 = 1.
  */
 #define USART_TX_INT_OFF  0x7f
 #define USART_RX_INT_ON   0xff
@@ -52,7 +52,7 @@ typedef unsigned char BOOL;
 #define USART_CONT_RX     0xff
 #define USART_BRGH_HIGH   0xff
 
-void compat_usart_open(uint8_t spbrg);
+void compat_usart_open(uint16_t spbrg);
 void compat_usart_close(void);
 uint8_t compat_usart_busy(void);
 void compat_usart_putc(char c);
