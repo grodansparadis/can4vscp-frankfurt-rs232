@@ -7,6 +7,7 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- Documentation: removed docs/start.md, an old start page with broken links that was not in the menu
 - Replaced dead links in the documentation. Removed the links to FrogShop, which is gone
 
 ## v1.2.1 - 2026-12-10
