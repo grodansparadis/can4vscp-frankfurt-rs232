@@ -85,6 +85,7 @@ volatile uint32_t timestampBase = 0; // Timestamp at the last Timer3 overflow (u
 volatile uint8_t timestampFrac = 0; // and the rest in units of 0.2 us
 volatile uint16_t loopTime = 0;     // Milliseconds since the main loop was alive
 __persistent uint16_t restartMark;  // RESTART_MARK after a restart by the timer
+__persistent uint8_t restartInfo[ 5 ]; // CANCON, CANSTAT, COMSTAT, CAN PIR and PIE then
 volatile uint8_t ledFunctionality;  // Init. LED functionality
 volatile uint16_t status_led_cnt;   // status LED counter
 // increase externally by one every
@@ -250,6 +251,16 @@ void __interrupt(high_priority) Interrupt(void)
         // Restart if the main loop stands still
         if ( ++loopTime >= MAIN_LOOP_TIMEOUT ) {
             restartMark = RESTART_MARK;
+            restartInfo[ 0 ] = CANCON;
+            restartInfo[ 1 ] = CANSTAT;
+            restartInfo[ 2 ] = COMSTAT;
+#if defined(_18F2580)
+            restartInfo[ 3 ] = PIR3;
+            restartInfo[ 4 ] = PIE3;
+#else
+            restartInfo[ 3 ] = PIR5;
+            restartInfo[ 4 ] = PIE5;
+#endif
             Reset();
         }
 
@@ -303,16 +314,10 @@ void __interrupt(high_priority) Interrupt(void)
         }
     }
 
-    // CAN error
-    if ( 1 == ERRIF ) {
-
-        // Check if we have CAN receive overflows
-        if ( COMSTATbits.RXBNOVFL ) {
-            can_receiveOverruns++;
-            COMSTATbits.RXBNOVFL = 0;
-        }
-
-        ERRIF = 0;
+    // CAN receive overflow. The error interrupt is not enabled, see init().
+    if ( COMSTATbits.RXBNOVFL ) {
+        can_receiveOverruns++;
+        COMSTATbits.RXBNOVFL = 0;
     }
 
     // The error bits are checked outside of the error interrupt
@@ -338,6 +343,10 @@ void __interrupt(high_priority) Interrupt(void)
 
     // Check for CAN RX interrupt
     if ( RXBnIF ) {
+
+        // Clear the flag before the message is read. A message that arrives
+        // from here on sets it again.
+        RXBnIF = 0;
 
         if ( ECANReceiveMessage((unsigned long *)&id,
                                 (BYTE*)&data,
@@ -378,8 +387,11 @@ void __interrupt(high_priority) Interrupt(void)
 
         }
 
-        // Not needed rested in ECAN
-        RXBnIF = 0; // Clear CAN0 Interrupt Flag
+        // One message is read per interrupt, so that the UART is served in
+        // between. Come back at once if there are more.
+        if ( ECANMessageWaiting() ) {
+            RXBnIF = 1;
+        }
 
     }
 
@@ -427,7 +439,12 @@ int main(int argc, char** argv)
     VSCP_PUTS_USART((char*) "http://www.paradiseofthefrog.com\r\n");
     printFirmwareVersion();
     if ( RESTART_MARK == restartMark ) {
-        VSCP_PUTS_USART((char*) "Restarted: the main loop had stopped\r\n");
+        VSCP_PUTS_USART((char*) "Restarted: the main loop had stopped, CAN registers");
+        for ( uint8_t i = 0; i < sizeof( restartInfo ); i++ ) {
+            sprintf( wrkbuf, " %02X", restartInfo[ i ] );
+            VSCP_PUTS_USART( wrkbuf );
+        }
+        VSCP_PUTS_USART((char*) "\r\n");
     }
     restartMark = 0;
     printMode();
@@ -622,7 +639,13 @@ void init()
 
     // CAN interrupt
     RXBnIE = 1;
-    ERRIE = 1;
+
+    // The CAN error interrupt stays off. On a bus with one other node nothing
+    // acknowledges its frames in listen only mode, so it sends them again and
+    // again. With the receive buffers full the error interrupt could then take
+    // all the time from the main loop. Overflows are counted in the interrupt
+    // routine anyway.
+    ERRIE = 0;
 
     ei(); // Remember the master switch for interrupt?
 

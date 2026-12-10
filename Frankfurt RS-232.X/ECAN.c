@@ -763,6 +763,18 @@ BOOL ECANSendMessage( unsigned long id,
 
 
 /*********************************************************************
+ * Function:        BOOL ECANMessageWaiting(void)
+ *
+ * Overview:        TRUE if the receive buffer the FIFO points at holds a
+ *                  message. Mode 2 (FIFO) only. FIFOEMPTY in COMSTAT is not
+ *                  used: software clears it, also when messages are left.
+ ********************************************************************/
+BOOL ECANMessageWaiting(void)
+{
+    return ( *_ECANPointBuffer(CANCON & 0x07) & 0x80 ) ? TRUE : FALSE;
+}
+
+/*********************************************************************
  * Function:        BOOL ECANReceiveMessage(unsigned long *id,
  *                                  BYTE *data,
  *                                  BYTE *dataLen,
@@ -913,7 +925,7 @@ BOOL ECANReceiveMessage(unsigned long *id,
 #if ( (ECAN_LIB_MODE_VAL == ECAN_LIB_MODE_RUN_TIME) || \
       (ECAN_LIB_MODE_VAL == ECAN_LIB_MODE_FIXED) && (ECAN_FUNC_MODE_VAL == ECAN_MODE_2) )
     {
-        if ( COMSTAT_FIFOEMPTY == 1 )      
+        if ( ECANMessageWaiting() )      
             // if FIFO is NOT empty --> meaning there is a message to be read
             // waiting in Bn or RXBn Buffer
         {

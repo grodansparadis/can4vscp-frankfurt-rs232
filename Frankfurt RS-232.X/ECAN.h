@@ -256,6 +256,9 @@ typedef enum _ECAN_RX_MSG_FLAGS
     ECAN_RX_DBL_BUFFERED = 0b10000000
 } ECAN_RX_MSG_FLAGS;
 
+// TRUE if a received message is waiting (mode 2, FIFO)
+BOOL ECANMessageWaiting(void);
+
 /*********************************************************************
  * Function:        BOOL ECANReceiveMessage(unsigned long *id,
  *                                  BYTE *data,
