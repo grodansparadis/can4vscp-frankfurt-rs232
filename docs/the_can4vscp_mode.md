@@ -44,6 +44,8 @@ The payload has the following content.
 | --- | --- |
 | 0 | Command code = 2 |
 
+**With only one other node on the bus**, nothing acknowledges its frames while the adapter is in listen only mode, so the node sends the same frame again and again. This is how CAN works, not a fault in the node. The adapter passes the copies on to the host (about 470 frames per second at 115200 baud in a test). Some frames can be lost and some commands can go unanswered meanwhile, so send a command again if there is no answer. With two or more other nodes that are not in listen only mode this does not happen, as they acknowledge each other.
+
 ### Loopback
 
 The payload has the following content.
