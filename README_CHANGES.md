@@ -7,6 +7,8 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- Replaced dead links in the documentation. Removed the links to FrogShop, which is gone
+
 ## v1.2.1 - 2026-12-10
 
 - Add a bootloader image for the PIC18F26K80 in pic18_bootloader/firmware. The bootloader now selects the 10 MHz crystal and RC0/RC1 as I/O on this chip, as the application does; before, it selected the internal oscillator. The image has not been tested on hardware
