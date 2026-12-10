@@ -51,6 +51,8 @@ The payload has the following content.
 |-----|---------|
 | 0   | Command code = 2 |
 
+**With only one other node on the bus**, nothing acknowledges its frames while the adapter is in listen only mode, so the node sends the same frame again and again. This is how CAN works, not a fault in the node. The adapter passes the copies on to the host (about 470 frames per second at 115200 baud in a test). Some frames can be lost and some commands can go unanswered meanwhile, so send a command again if there is no answer. With two or more other nodes that are not in listen only mode this does not happen, as they acknowledge each other.
+
 ### Loopback
 
 The payload has the following content.
@@ -118,7 +120,7 @@ requested mode. The change is persistent.
 
 ### Enable/disable timestamp
 
-Enable or disable timestamp. Set payload byte 2 to zero to disable or to non zero to enable. The change is persistent.
+Enable or disable timestamp. Set payload byte 2 to zero to disable or to non zero to enable. The change is persistent. The timestamp is in microseconds since the module started and wraps after 71 minutes. It is taken when the frame is sent to the host.
 
 ### Set baudrate
 
@@ -140,6 +142,6 @@ With this setting you can temporarily change the baudrate of the serial line. Re
 | 38400 | 11 | 38462 | +0.16% |
 | 57600 | 12 | 57471 | -0.22% |
 
-The table is for firmware after v1.2.0. In v1.2.0 and earlier the codes for 460800, 921600, 1000000 and 9600 gave other baudrates (500000, 833333, 833333 and 38462). On Linux with a CH340 USB adapter, 9600 to 57600, 115200, 230400, 460800 and 500000 work. 921600 does not: bytes are corrupted. 128000, 256000, 625000 and 1000000 have not been tested.
+The table is for firmware after v1.2.0. In v1.2.0 and earlier the codes for 460800, 921600, 1000000 and 9600 gave other baudrates (500000, 833333, 833333 and 38462). On Linux with a CH340 USB adapter, 9600 to 57600, 115200, 230400, 460800 and 500000 work. 921600 and 1000000 do not: bytes are corrupted. 128000, 256000 and 625000 have not been tested.
 
 [filename](./bottom-copyright.md ':include')

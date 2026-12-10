@@ -57,6 +57,11 @@
 #endif
 
 
+// Feed the watchdog and the main loop supervision in the timer interrupt. The
+// hardware watchdog alone is not enough: its configuration bits are set by the
+// bootloader and it can be off or take more than an hour.
+#define mainLoopAlive()     do { ClrWdt(); loopTime = 0; } while (0)
+
 uint8_t mode;                       // Unit working mode
 
 // For interrupt CAN receive
@@ -76,6 +81,12 @@ fifo_t canInputFifo;
 
 volatile uint32_t timer = 0;        // Millisecond timer
 volatile uint32_t timekeeper = 0;   // Nill to measure time
+volatile uint32_t timestampBase = 0; // Timestamp at the last Timer3 overflow (us)
+volatile uint8_t timestampFrac = 0; // and the rest in units of 0.2 us
+volatile uint8_t canRxCount = 0;    // CAN messages read this millisecond
+volatile uint16_t loopTime = 0;     // Milliseconds since the main loop was alive
+__persistent uint16_t restartMark;  // RESTART_MARK after a restart by the timer
+__persistent uint8_t restartInfo[ 5 ]; // CANCON, CANSTAT, COMSTAT, CAN PIR and PIE then
 volatile uint8_t ledFunctionality;  // Init. LED functionality
 volatile uint16_t status_led_cnt;   // status LED counter
 // increase externally by one every
@@ -238,6 +249,26 @@ void __interrupt(high_priority) Interrupt(void)
         timer++;
         timekeeper++;
 
+        // A new millisecond, read CAN messages again
+        canRxCount = 0;
+        RXBnIE = 1;
+
+        // Restart if the main loop stands still
+        if ( ++loopTime >= MAIN_LOOP_TIMEOUT ) {
+            restartMark = RESTART_MARK;
+            restartInfo[ 0 ] = CANCON;
+            restartInfo[ 1 ] = CANSTAT;
+            restartInfo[ 2 ] = COMSTAT;
+#if defined(_18F2580)
+            restartInfo[ 3 ] = PIR3;
+            restartInfo[ 4 ] = PIE3;
+#else
+            restartInfo[ 3 ] = PIR5;
+            restartInfo[ 4 ] = PIE5;
+#endif
+            Reset();
+        }
+
         // Status LED
         status_led_cnt++;
         if ( ( STATUS_LED_VERY_SLOW_BLINK == ledFunctionality ) &&
@@ -277,16 +308,21 @@ void __interrupt(high_priority) Interrupt(void)
         INTCONbits.TMR0IF = 0; // Clear Timer0 Interrupt Flag
     }
 
-    // CAN error
-    if ( 1 == ERRIF ) {
-
-        // Check if we have CAN receive overflows
-        if ( COMSTATbits.RXBNOVFL ) {
-            can_receiveOverruns++;
-            COMSTATbits.RXBNOVFL = 0;
+    // Timer3 overflow - timestamps, every 65536 * 0.8 = 52428.8 us
+    if ( PIR2bits.TMR3IF ) {
+        PIR2bits.TMR3IF = 0;
+        timestampBase += 52428;
+        timestampFrac += 4;
+        if ( timestampFrac >= 5 ) {
+            timestampFrac -= 5;
+            timestampBase++;
         }
+    }
 
-        ERRIF = 0;
+    // CAN receive overflow. The error interrupt is not enabled, see init().
+    if ( COMSTATbits.RXBNOVFL ) {
+        can_receiveOverruns++;
+        COMSTATbits.RXBNOVFL = 0;
     }
 
     // The error bits are checked outside of the error interrupt
@@ -311,7 +347,11 @@ void __interrupt(high_priority) Interrupt(void)
     }
 
     // Check for CAN RX interrupt
-    if ( RXBnIF ) {
+    if ( RXBnIE && RXBnIF ) {
+
+        // Clear the flag before the message is read. A message that arrives
+        // from here on sets it again.
+        RXBnIF = 0;
 
         if ( ECANReceiveMessage((unsigned long *)&id,
                                 (BYTE*)&data,
@@ -352,8 +392,16 @@ void __interrupt(high_priority) Interrupt(void)
 
         }
 
-        // Not needed rested in ECAN
-        RXBnIF = 0; // Clear CAN0 Interrupt Flag
+        // One message is read per interrupt, so that the UART is served in
+        // between. Come back at once if there are more.
+        if ( ECANMessageWaiting() ) {
+            RXBnIF = 1;
+        }
+
+        // Wait for the next millisecond if this was the last one allowed
+        if ( ++canRxCount >= MAX_CAN_RX_PER_MS ) {
+            RXBnIE = 0;
+        }
 
     }
 
@@ -400,6 +448,15 @@ int main(int argc, char** argv)
     VSCP_PUTS_USART((char*) "Copyright (C) 2014-2015 Paradise of the Frog AB, Sweden\r\n");
     VSCP_PUTS_USART((char*) "http://www.paradiseofthefrog.com\r\n");
     printFirmwareVersion();
+    if ( RESTART_MARK == restartMark ) {
+        VSCP_PUTS_USART((char*) "Restarted: the main loop had stopped, CAN registers");
+        for ( uint8_t i = 0; i < sizeof( restartInfo ); i++ ) {
+            sprintf( wrkbuf, " %02X", restartInfo[ i ] );
+            VSCP_PUTS_USART( wrkbuf );
+        }
+        VSCP_PUTS_USART((char*) "\r\n");
+    }
+    restartMark = 0;
     printMode();
 
     // Wait for init. sequency to bring interface to verbose mode
@@ -413,7 +470,7 @@ int main(int argc, char** argv)
         timekeeper = 0;
         ledFunctionality = STATUS_LED_VERY_FAST_BLINK;
         while (timekeeper < 3000) {
-            ClrWdt(); // Feed the dog
+            mainLoopAlive(); // Feed the dog
             di();       // Disable interrupt
             if (1 == fifo_read(&serialInputFifo, &c, 1)) {
                 ei(); // Enable interrupt
@@ -466,7 +523,7 @@ int main(int argc, char** argv)
 
     while ( TRUE ) {
 
-        ClrWdt(); // Feed the dog
+        mainLoopAlive(); // Feed the dog
 
         // Check for UART overflow. This should not happen in normal
         // mode but does while debugging.
@@ -558,11 +615,11 @@ void init()
     OpenTimer0(TIMER_INT_ON & T0_16BIT & T0_SOURCE_INT & T0_PS_1_8);
     WriteTimer0(TIMER0_RELOAD_VALUE);
 
-    // Initialize microsecond timer  10 MHz
+    // Initialize timestamp timer, 1.25 MHz
 #if defined(_18F2580)
-    OpenTimer3( T3_SOURCE_INT & T3_PS_1_1 & T3_16BIT_RW & T3_SYNC_EXT_OFF & TIMER_INT_OFF );
+    OpenTimer3( T3_SOURCE_INT & T3_PS_1_8 & T3_16BIT_RW & T3_SYNC_EXT_OFF & TIMER_INT_ON );
 #else
-    OpenTimer3( T3_SOURCE_FOSC_4 & T3_PS_1_1 & T3_16BIT_RW & T3_SYNC_EXT_OFF & TIMER_INT_OFF, 0 );
+    OpenTimer3( T3_SOURCE_FOSC_4 & T3_PS_1_8 & T3_16BIT_RW & T3_SYNC_EXT_OFF & TIMER_INT_ON, 0 );
 #endif
     WriteTimer3( 0x0000 );
 
@@ -592,7 +649,13 @@ void init()
 
     // CAN interrupt
     RXBnIE = 1;
-    ERRIE = 1;
+
+    // The CAN error interrupt stays off. On a bus with one other node nothing
+    // acknowledges its frames in listen only mode, so it sends them again and
+    // again. With the receive buffers full the error interrupt could then take
+    // all the time from the main loop. Overflows are counted in the interrupt
+    // routine anyway.
+    ERRIE = 0;
 
     ei(); // Remember the master switch for interrupt?
 
@@ -2274,6 +2337,35 @@ void sendVSCPDriverCommandReply(uint8_t cmdReplyCode, uint8_t cmdCode)
 }
 
 ///////////////////////////////////////////////////////////////////////////////
+// getTimestamp
+//
+// Microseconds since start, wraps after 71 minutes. Timer3 runs freely with
+// 0.8 us ticks and is never written, so no time is lost. The interrupt adds the
+// 52428.8 us of each overflow to timestampBase and timestampFrac (0.2 us).
+//
+
+uint32_t getTimestamp(void)
+{
+    uint32_t base;
+    uint32_t fifths;    // Units of 0.2 us
+    uint16_t ticks;
+
+    di();
+    ticks = ReadTimer3();
+    base = timestampBase;
+    fifths = timestampFrac;
+    if ( PIR2bits.TMR3IF ) {
+        // Overflow that the interrupt has not handled yet
+        ticks = ReadTimer3();
+        base += 52428;
+        fifths += 4;
+    }
+    ei();
+
+    return base + ( (uint32_t)ticks * 4 + fifths ) / 5;
+}
+
+///////////////////////////////////////////////////////////////////////////////
 // receivePrintEventVerbose
 //
 
@@ -2297,7 +2389,7 @@ BOOL receivePrintEventVerbose(void)
         VSCP_PUTS_USART(wrkbuf);
         if ( bTimestamp ) {
             VSCP_PUTS_USART((char *) ",timestamp=");
-            sprintf(wrkbuf, bHex ? "0x%08lX" : "%lu", (timer<<16) | ReadTimer3()*10 );
+            sprintf(wrkbuf, bHex ? "0x%08lX" : "%lu", getTimestamp() );
             VSCP_PUTS_USART(wrkbuf);
         }
         VSCP_PUTS_USART((char *) ",class=");
@@ -2392,7 +2484,7 @@ BOOL receiveSendEventCANAL(void)
 
         // timestamp
         if ( bTimestamp ) {
-            uint32_t timestamp = (timer<<16) | ReadTimer3()*10;
+            uint32_t timestamp = getTimestamp();
             sendEscapedUartData( ((timestamp >> 24) & 0xff), &crc);
             sendEscapedUartData(((timestamp >> 16) & 0xff), &crc);
             sendEscapedUartData(((timestamp >> 8) & 0xff), &crc);
@@ -2489,7 +2581,7 @@ BOOL receiveSendMultiEventCANAL(void)
             pos++;
 
             if ( bTimestamp ) {
-                uint32_t timestamp = (timer<<16) | ReadTimer3()*10;
+                uint32_t timestamp = getTimestamp();
                 wrkbuf[ pos ] = (timestamp >> 24) & 0xff;
                 pos++;
                 wrkbuf[ pos ] = (timestamp >> 16) & 0xff;
@@ -2797,7 +2889,7 @@ BOOL readRegister(uint8_t nodeid, uint8_t reg, uint16_t timeout, uint8_t *value)
         timekeeper = 0;
         while (timekeeper < timeout) {
 
-            ClrWdt(); // Feed the dog
+            mainLoopAlive(); // Feed the dog
             checkCANBusState();
 
             if (getVSCPFrame(&vscpClass,
@@ -2847,7 +2939,7 @@ BOOL readRegisterExtended(uint8_t nodeid,
         timekeeper = 0;
         while (timekeeper < timeout) {
 
-            ClrWdt(); // Feed the dog
+            mainLoopAlive(); // Feed the dog
             checkCANBusState();
 
             if ( getVSCPFrame( &vscpClass,
@@ -2899,7 +2991,7 @@ BOOL writeRegister(uint8_t nodeid,
         timekeeper = 0;
         while (timekeeper < timeout) {
 
-            ClrWdt(); // Feed the dog
+            mainLoopAlive(); // Feed the dog
             checkCANBusState();
 
             if (getVSCPFrame(&vscpClass,
@@ -2950,7 +3042,7 @@ BOOL writeRegisterExtended(uint8_t nodeid,
         timekeeper = 0;
         while (timekeeper < timeout) {
 
-            ClrWdt(); // Feed the dog
+            mainLoopAlive(); // Feed the dog
             checkCANBusState();
 
             if (getVSCPFrame(&vscpClass,
@@ -3186,7 +3278,7 @@ void findNodes(void)
 
     for (i = 1; i != 0; i++) {
 
-        ClrWdt(); // Feed the dog
+        mainLoopAlive(); // Feed the dog
 
         if (readRegister( i,
                             0xE0,

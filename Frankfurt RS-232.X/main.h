@@ -100,6 +100,15 @@
 //
 #define TIMER0_RELOAD_VALUE             0xfb1d
 
+// The adapter restarts if the main loop stands still this long (ms)
+#define MAIN_LOOP_TIMEOUT               10000u
+#define RESTART_MARK                    0xA55Au
+
+// Most CAN messages the interrupt routine reads per millisecond. The shortest
+// extended frame takes 0.5 ms at 125 kbps. In listen only mode a disturbed bus
+// can give more, which must not take all the time from the main loop.
+#define MAX_CAN_RX_PER_MS               2
+
 // Our capabilities
 #define OUR_CAPS_MAX_CANAL_FRAMES       1
 #define OUR_CAPS_MAX_VSCP_FRAMES        1
@@ -178,6 +187,7 @@ void doModeVscpNode();
 void init( void );
 void init_app_ram( void );
 void init_app_eeprom( void );
+uint32_t getTimestamp( void );
 
 uint8_t calcCRC( uint8_t *p, uint8_t len );
 void sendEscapedUartData( uint8_t c, uint8_t *pcrc );

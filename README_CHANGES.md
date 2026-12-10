@@ -7,6 +7,11 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- A received CAN frame with a length code of 9-15 is read as eight data bytes. Before, up to 15 bytes were written to an eight byte buffer in the interrupt routine
+- The free space of the receive fifo was reported one byte too large, so a frame could be stored incomplete and the frames after it were read wrong
+- Change the CAN receive interrupt, which could leave messages in the receive buffers until they were full, turn off the CAN error interrupt, and read at most two messages per millisecond. Before, the adapter could stop answering in listen only mode with only one other node on the bus, as that node then repeats its frames without pause
+- Restart the adapter if the main loop stands still for ten seconds. The start text then says "Restarted: the main loop had stopped" and shows the registers CANCON, CANSTAT, COMSTAT and the CAN interrupt flag and enable registers
+- Timestamps are in microseconds. Before, they ran about 65 times too fast and started over every 65 seconds
 - Baudrate change: wait until the answer is sent before the USART is closed. The last byte of the ACK was cut off, so the host never saw a complete ACK
 - Use the 16 bit baudrate generator. All baudrates are now within 1.4%; before, 460800 gave 500000 baud, 921600 and 1000000 gave 833333 and 9600 gave 38462
 - Fix a buffer overrun with timestamps on: five full CAN frames in one multi frame take 85 bytes, the buffer was 80

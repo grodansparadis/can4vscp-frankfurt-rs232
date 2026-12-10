@@ -82,7 +82,7 @@ void compat_usart_puts(const char *s);
 #define T0_PS_1_8         0xf2
 #define T3_SOURCE_INT     0xfd
 #define T3_SOURCE_FOSC_4  0x3f
-#define T3_PS_1_1         0xcf
+#define T3_PS_1_8         0xff
 #define T3_16BIT_RW       0xff
 #define T3_SYNC_EXT_OFF   0xff
 
