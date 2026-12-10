@@ -83,6 +83,7 @@ volatile uint32_t timer = 0;        // Millisecond timer
 volatile uint32_t timekeeper = 0;   // Nill to measure time
 volatile uint32_t timestampBase = 0; // Timestamp at the last Timer3 overflow (us)
 volatile uint8_t timestampFrac = 0; // and the rest in units of 0.2 us
+volatile uint8_t canRxCount = 0;    // CAN messages read this millisecond
 volatile uint16_t loopTime = 0;     // Milliseconds since the main loop was alive
 __persistent uint16_t restartMark;  // RESTART_MARK after a restart by the timer
 __persistent uint8_t restartInfo[ 5 ]; // CANCON, CANSTAT, COMSTAT, CAN PIR and PIE then
@@ -248,6 +249,10 @@ void __interrupt(high_priority) Interrupt(void)
         timer++;
         timekeeper++;
 
+        // A new millisecond, read CAN messages again
+        canRxCount = 0;
+        RXBnIE = 1;
+
         // Restart if the main loop stands still
         if ( ++loopTime >= MAIN_LOOP_TIMEOUT ) {
             restartMark = RESTART_MARK;
@@ -342,7 +347,7 @@ void __interrupt(high_priority) Interrupt(void)
     }
 
     // Check for CAN RX interrupt
-    if ( RXBnIF ) {
+    if ( RXBnIE && RXBnIF ) {
 
         // Clear the flag before the message is read. A message that arrives
         // from here on sets it again.
@@ -391,6 +396,11 @@ void __interrupt(high_priority) Interrupt(void)
         // between. Come back at once if there are more.
         if ( ECANMessageWaiting() ) {
             RXBnIF = 1;
+        }
+
+        // Wait for the next millisecond if this was the last one allowed
+        if ( ++canRxCount >= MAX_CAN_RX_PER_MS ) {
+            RXBnIE = 0;
         }
 
     }
