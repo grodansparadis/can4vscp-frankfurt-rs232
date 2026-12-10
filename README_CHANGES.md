@@ -7,6 +7,8 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+## v1.2.1 - 2026-12-10
+
 - Add a bootloader image for the PIC18F26K80 in pic18_bootloader/firmware. The bootloader now selects the 10 MHz crystal and RC0/RC1 as I/O on this chip, as the application does; before, it selected the internal oscillator. The image has not been tested on hardware
 - A received CAN frame with a length code of 9-15 is read as eight data bytes. Before, up to 15 bytes were written to an eight byte buffer in the interrupt routine
 - The free space of the receive fifo was reported one byte too large, so a frame could be stored incomplete and the frames after it were read wrong
