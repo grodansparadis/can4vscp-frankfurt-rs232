@@ -5,8 +5,8 @@ Copyright © 2000-2015 [Grodans Paradis AB](http://www.grodansparadis.com), <[in
 
 ![Photo is first hand soldered prototype](media/frankfurt_rs232_3.png ':size=600')
 
-This documentation is for the [Frankfurt RS-232 module](http://www.grodansparadis.com/frankfurt/rs232/frankfurt-rs232.html)
-and the [Frankfurt TTL module](http://www.grodansparadis.com/frankfurt/rs232/frankfurt-ttl.html). Both modules are available for international purchase from the [FrogShop](http://www.frogshop.se).
+This documentation is for the [Frankfurt RS-232 module](https://github.com/grodansparadis/can4vscp-frankfurt-rs232)
+and the [Frankfurt TTL module](https://github.com/grodansparadis/can4vscp-frankfurt-rs232).
 
 - [Introduction](introduction.md)
 - [Getting Started](getting_started.md)

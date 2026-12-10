@@ -1,6 +1,6 @@
 # Using with VSCP Works
 
-All options for the driver is described [here](http://www.vscp.org/docs/vscpd/doku.php?id=level1_driver_can4vscp)
+All options for the driver is described [here](https://github.com/grodansparadis/vscpl1drv-can4vscp)
 
 Just add the driver to use it
 

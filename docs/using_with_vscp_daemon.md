@@ -1,7 +1,6 @@
 # Using with the VSCP Daemon
 
-Full info about the driver is [[
-http://www.vscp.org/docs/vscpd/doku.php?id=level1_driver_can4vscp|here]]
+Full info about the driver is [here](https://github.com/grodansparadis/vscpl1drv-can4vscp)
 
 Add the driver to the **vscpd.conf** file in the <level1driver> section.
 

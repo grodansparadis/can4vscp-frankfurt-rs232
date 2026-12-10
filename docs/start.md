@@ -10,11 +10,9 @@ prototype](/frankfurt_rs232_3.png){.align-center width="600"
 query="?600"}
 
 This documentation is for the [Frankfurt RS-232
-module](http://www.grodansparadis.com/frankfurt/rs232/frankfurt-rs232.html)
+module](https://github.com/grodansparadis/can4vscp-frankfurt-rs232)
 and the [Frankfurt TTL
-module](http://www.grodansparadis.com/frankfurt/rs232/frankfurt-ttl.html).
-Both modules are available for international purchase from the
-[FrogShop](http://www.frogshop.se).
+module](https://github.com/grodansparadis/can4vscp-frankfurt-rs232).
 
 -   [Introduction](Introduction)
 -   [Getting Started](getting-started)

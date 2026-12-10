@@ -2,7 +2,7 @@
 
 ## Most current information
 
-You can find the most current information about the Frankfurt RS-232 module at <br>[http://www.grodansparadis.com/frankfurt/rs232/frankfurt-rs232.html](http://www.grodansparadis.com/frankfurt/rs232/frankfurt-rs232.html). On the site you can also find links to the latest firmware, drivers and schematics etc for its use.
+You can find the most current information about the Frankfurt RS-232 module at <br>[https://github.com/grodansparadis/can4vscp-frankfurt-rs232](https://github.com/grodansparadis/can4vscp-frankfurt-rs232). On the site you can also find links to the latest firmware, drivers and schematics etc for its use.
 
 ## The raw facts
 
