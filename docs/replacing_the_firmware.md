@@ -76,6 +76,50 @@ Now select <em>run application firmware</em> and restart the board again and the
 
 <br>
 
+## Troubleshooting
+
+### Common Issues
+
+#### Issue: Module not detected
+
+If the module is not detected by the bootloader, check the following:
+
+- Ensure the correct COM port is selected.
+- Verify the baudrate is set correctly.
+- Make sure the module is in bootloader mode.
+
+#### Issue: Firmware write fails
+
+If writing the firmware fails, try the following:
+
+- Check the hex file for corruption.
+- Ensure the module is properly powered.
+- Retry the write operation.
+
+#### Issue: Verification error
+
+If you encounter a verification error, it is usually due to code protection. You can still run the application firmware, but make sure to verify the write under the /program/verify menu.
+
+### Additional Tips
+
+- Always double-check the COM port and baudrate settings before attempting to write the firmware.
+- Ensure the module is properly seated and powered during the entire programming process.
+- If you encounter repeated verification errors, try using a different USB cable or port.
+- Keep a backup of the original firmware in case you need to restore it.
+
+### Replace the bootloader
+
+If the bootloader is lost, a programmer has to be used to program it again.
+
+First find the bootloader hex file in [pic18_bootloader/firmware](https://github.com/grodansparadis/can4vscp-frankfurt-rs232/tree/master/pic18_bootloader/firmware). There are still 18F2580 devices around, so make sure you select the right file for your device:
+
+- **PIC18F2580:** `Serial_Bootloader_PIC18F2580_1_0_0.hex`
+- **PIC18F26K80:** `Serial_Bootloader_PIC18F26K80_1_0_0.hex` (not yet tested on hardware)
+
+A PICkit 3 can be used to program the 18F2580. Newer tools do not support it. The software is for Windows and can be found in the [MPLAB archive](https://www.microchip.com/en-us/tools-resources/archives/mplab-ecosystem). A PICkit 2 should also work.
+
+Program the bootloader, and then use the serial bootloader to load the main firmware as usual.
+
 ---
 
 ![](media/grodan_logo.png ':size=100')
