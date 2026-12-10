@@ -375,7 +375,7 @@ With this setting you can temporarily change the baudrate of the serial line. Re
 | 38400 | 11 | 38462 | +0.16% |
 | 57600 | 12 | 57471 | -0.22% |
 
-The table is for firmware after v1.2.0. In v1.2.0 and earlier the codes for 460800, 921600, 1000000 and 9600 gave other baudrates (500000, 833333, 833333 and 38462). Not every serial adapter supports every baudrate.
+The table is for firmware after v1.2.0. In v1.2.0 and earlier the codes for 460800, 921600, 1000000 and 9600 gave other baudrates (500000, 833333, 833333 and 38462). On Linux with a CH340 USB adapter, 9600 to 57600, 115200, 230400, 460800 and 500000 work. 921600 does not: bytes are corrupted. 128000, 256000, 625000 and 1000000 have not been tested.
 
 **Format:**<br>
 
