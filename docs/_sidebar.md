@@ -32,3 +32,5 @@
   - [VSCP boot loader algorithm](vscp_boot_loader_algorithm.md)
   - [VSCP Level I Specifics](vscp_level_i_specifics.md)
   - [VSCP Multicast](vscp_multicast.md)
+- [Whole manual (print)](print.md)
+- [Manual as PDF](https://github.com/grodansparadis/can4vscp-frankfurt-rs232/releases/download/docs-latest/can4vscp-frankfurt-rs232.pdf)

@@ -417,3 +417,5 @@
 /Frankfurt RS-232.X/nbproject/Package-relocated_2580.bash
 smd_can4vscp_rs232_rev_C-backups
 
+# PDF manual made locally (docs tools/make-pdf.mjs)
+/docs/can4vscp-frankfurt-rs232.pdf

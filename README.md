@@ -73,3 +73,9 @@ This project is licensed under the
 <a href="http://creativecommons.org/licenses/by-nc-sa/3.0/">Creative Commons open source license Attribution-NonCommercial-ShareAlike 3.0 Unported</a>. 
 Other license options are available by contacting <a href="mailto:info@grodansparadis.com">Paradis of the Frog AB</a>
 
+## Manual as PDF
+
+The whole manual is available as a PDF:
+[can4vscp-frankfurt-rs232.pdf](https://github.com/grodansparadis/can4vscp-frankfurt-rs232/releases/download/docs-latest/can4vscp-frankfurt-rs232.pdf) (latest, made from the docs on master).
+Every release includes the PDF manual of its own version, made by the
+**PDF manual** workflow; see [docs/tools/README.md](docs/tools/README.md).
